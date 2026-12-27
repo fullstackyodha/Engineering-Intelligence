@@ -1,0 +1,36 @@
+[
+  {
+    "requirement_id": "ORG-DB-INGRESS-01",
+    "policy_version_id": "ORG-BASELINE-v1.0",
+    "title": "Database security groups must not allow public ingress",
+    "description": "Database ingress must not allow 0.0.0.0/0 or ::/0 on database ports.",
+    "category": "network_security",
+    "applicability": {"resource_types": ["aws_security_group", "aws_security_group_rule"], "environments": ["production"]},
+    "subject_selector": {"resource_type": "aws_security_group_rule"},
+    "condition": {"attribute": "cidr_blocks", "operator": "NOT_CONTAINS", "expected_value": "0.0.0.0/0"},
+    "evaluation_method": "DETERMINISTIC",
+    "severity": "HIGH",
+    "enforcement": "BLOCK",
+    "evidence_requirements": ["terraform_attribute"],
+    "source_provenance": {"document_id": "org_security_baseline.md", "section": "DB-NET-1", "paragraph": "1"},
+    "evaluator": {"id": "graph-no-unrestricted-ingress", "version": "1.0.0"},
+    "remediation_guidance": "Replace public CIDR ingress with an approved application security group reference."
+  },
+  {
+    "requirement_id": "ORG-DB-ENC-01",
+    "policy_version_id": "ORG-BASELINE-v1.0",
+    "title": "RDS storage encryption must be enabled",
+    "description": "All RDS instances must enable storage encryption.",
+    "category": "data_protection",
+    "applicability": {"resource_types": ["aws_db_instance"], "environments": ["production"]},
+    "subject_selector": {"resource_type": "aws_db_instance"},
+    "condition": {"attribute": "storage_encrypted", "operator": "EQUALS", "expected_value": true},
+    "evaluation_method": "DETERMINISTIC",
+    "severity": "CRITICAL",
+    "enforcement": "BLOCK",
+    "evidence_requirements": ["terraform_attribute"],
+    "source_provenance": {"document_id": "org_security_baseline.md", "section": "DB-ENC-1"},
+    "evaluator": {"id": "generic-attribute-evaluator", "version": "1.0.0"},
+    "remediation_guidance": "For new instances set storage_encrypted=true; for existing instances plan snapshot-and-restore."
+  }
+]

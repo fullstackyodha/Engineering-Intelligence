@@ -1,0 +1,24 @@
+<section class="card">
+  <h2>Append-only audit log</h2>
+  <div class="row">
+    <button type="button" (click)="audit.load()">Refresh</button>
+  </div>
+  <table>
+    <thead>
+      <tr><th>When</th><th>Action</th><th>Actor</th><th>Resource</th><th>Reason</th></tr>
+    </thead>
+    <tbody>
+      @for (e of audit.entries(); track e.id) {
+        <tr>
+          <td class="mono small">{{ e.occurred_at }}</td>
+          <td>{{ e.action }}</td>
+          <td>{{ e.actor }}</td>
+          <td class="mono small">{{ e.resource_type }}:{{ e.resource_id }}</td>
+          <td>{{ e.reason || '—' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="5"><ei-empty-state message="No audit entries." /></td></tr>
+      }
+    </tbody>
+  </table>
+</section>

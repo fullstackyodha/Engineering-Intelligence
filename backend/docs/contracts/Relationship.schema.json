@@ -1,0 +1,95 @@
+{
+  "$defs": {
+    "EdgeStatus": {
+      "enum": [
+        "DECLARED",
+        "RESOLVED",
+        "OBSERVED",
+        "INFERRED",
+        "EVALUATED"
+      ],
+      "title": "EdgeStatus",
+      "type": "string"
+    },
+    "RelationshipType": {
+      "enum": [
+        "REFERENCES",
+        "DEPENDS_ON",
+        "CONTAINS",
+        "ATTACHED_TO",
+        "ALLOWS_TRAFFIC_TO",
+        "MAY_ROUTE_TO",
+        "ASSUMES_ROLE",
+        "GRANTS_IAM",
+        "CRYPTO_ASSOCIATION",
+        "SERVES"
+      ],
+      "title": "RelationshipType",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "confidence": {
+      "default": "HIGH",
+      "title": "Confidence",
+      "type": "string"
+    },
+    "derivation_method": {
+      "title": "Derivation Method",
+      "type": "string"
+    },
+    "direction": {
+      "default": "FORWARD",
+      "title": "Direction",
+      "type": "string"
+    },
+    "edge_id": {
+      "title": "Edge Id",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "relationship_type": {
+      "$ref": "#/$defs/RelationshipType"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_id": {
+      "title": "Source Id",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/EdgeStatus",
+      "default": "DECLARED"
+    },
+    "target_id": {
+      "title": "Target Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "edge_id",
+    "source_id",
+    "target_id",
+    "relationship_type",
+    "derivation_method"
+  ],
+  "title": "Relationship",
+  "type": "object"
+}

@@ -1,0 +1,39 @@
+<section class="card">
+  <h2>Upload policy document (PDF or DOCX only)</h2>
+  <p class="muted small">Original bytes are stored in a private S3 bucket (local filesystem in demo mode) and parsed server-side. Uploads always create an unapproved DRAFT version; the AI extraction is advisory only and requires human review and approval.</p>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="row">
+      <ei-form-field label="Policy key" forId="upload-policy-key">
+        <input id="upload-policy-key" formControlName="policy_key" placeholder="ORG-BASELINE" />
+      </ei-form-field>
+      <ei-form-field label="Version" forId="upload-version">
+        <input id="upload-version" formControlName="version" placeholder="v2.0" />
+      </ei-form-field>
+      <ei-form-field label="Scope level" forId="upload-scope-type">
+        <select id="upload-scope-type" formControlName="scope_type">
+          <option value="ORG">ORG</option>
+          <option value="BUSINESS_UNIT">BUSINESS_UNIT</option>
+          <option value="PROJECT">PROJECT</option>
+          <option value="ENVIRONMENT">ENVIRONMENT</option>
+        </select>
+      </ei-form-field>
+      <ei-form-field label="Scope key (org key for ORG)" forId="upload-scope-key">
+        <input id="upload-scope-key" formControlName="scope_key" placeholder="demo-org / stage3-project" />
+      </ei-form-field>
+      <ei-form-field class="summary-field" label="Change summary" forId="upload-summary">
+        <input id="upload-summary" formControlName="change_summary" />
+      </ei-form-field>
+    </div>
+    <div class="row file-row">
+      <ei-form-field class="file-field" label="Policy document (.pdf or .docx, max 10 MB)" forId="upload-file">
+        <input id="upload-file" type="file" accept=".pdf,.docx" (change)="onFileSelected($event)" />
+      </ei-form-field>
+      <div class="submit-cell">
+        <button type="submit" [disabled]="!service.selectedFile()">Upload &amp; draft</button>
+      </div>
+    </div>
+  </form>
+  @if (service.uploadResult()) {
+    <ei-code-block [content]="formatResult()" />
+  }
+</section>

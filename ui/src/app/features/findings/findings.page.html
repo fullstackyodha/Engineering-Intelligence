@@ -1,0 +1,38 @@
+<section class="card">
+  <h2>Findings lifecycle</h2>
+  <div class="row">
+    <button type="button" (click)="findings.load()">Refresh</button>
+  </div>
+  <table>
+    <thead>
+      <tr><th>Finding</th><th>Rule family</th><th>Title</th><th>Status</th><th>Transition</th></tr>
+    </thead>
+    <tbody>
+      @for (f of findings.findings(); track f.id) {
+        <tr>
+          <td class="mono small">{{ f.fingerprint }}</td>
+          <td>{{ f.rule_family }}</td>
+          <td>{{ f.title }}</td>
+          <td><ei-status-badge [status]="f.status" variant="neutral" /></td>
+          <td>
+            <div class="row transition-row">
+              <div>
+                <label [attr.for]="'transition-' + f.id">Target status</label>
+                <input
+                  [id]="'transition-' + f.id"
+                  type="text"
+                  [value]="findings.transitions()[f.id] || ''"
+                  (input)="onTransitionInput(f.id, $event)"
+                  placeholder="OPEN / ACCEPTED_RISK / FALSE_POSITIVE"
+                />
+              </div>
+              <div class="apply-cell">
+                <button type="button" (click)="findings.transition(f.id)">Apply</button>
+              </div>
+            </div>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

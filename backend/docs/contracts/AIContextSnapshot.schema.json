@@ -1,0 +1,121 @@
+{
+  "$defs": {
+    "AITask": {
+      "enum": [
+        "POLICY_REQUIREMENT_EXTRACTION",
+        "POLICY_AMBIGUITY_ANALYSIS",
+        "FINDING_CONTEXTUALIZATION",
+        "FINDING_CORRELATION",
+        "REMEDIATION_CANDIDATE_GENERATION",
+        "TRADEOFF_ANALYSIS",
+        "ARCHITECTURE_ASSESSMENT"
+      ],
+      "title": "AITask",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "analysis_id": {
+      "title": "Analysis Id",
+      "type": "string"
+    },
+    "business_context": {
+      "additionalProperties": true,
+      "title": "Business Context",
+      "type": "object"
+    },
+    "context_id": {
+      "title": "Context Id",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "known_unknowns": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Known Unknowns",
+      "type": "array"
+    },
+    "policy_evaluations": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Policy Evaluations",
+      "type": "array"
+    },
+    "policy_snapshot_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Policy Snapshot Id"
+    },
+    "redactions": {
+      "default": 0,
+      "title": "Redactions",
+      "type": "integer"
+    },
+    "relationships": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Relationships",
+      "type": "array"
+    },
+    "resources": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Resources",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "task": {
+      "$ref": "#/$defs/AITask"
+    },
+    "token_estimate": {
+      "default": 0,
+      "title": "Token Estimate",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "context_id",
+    "analysis_id",
+    "task"
+  ],
+  "title": "AIContextSnapshot",
+  "type": "object"
+}

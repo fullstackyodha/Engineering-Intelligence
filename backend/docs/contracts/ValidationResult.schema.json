@@ -1,0 +1,106 @@
+{
+  "$defs": {
+    "PlanAction": {
+      "enum": [
+        "create",
+        "update",
+        "replace",
+        "destroy",
+        "no-op"
+      ],
+      "title": "PlanAction",
+      "type": "string"
+    },
+    "ValidationStage": {
+      "enum": [
+        "SUGGESTED",
+        "GENERATED",
+        "SYNTAX_VALIDATED",
+        "TERRAFORM_VALIDATED",
+        "PLAN_GENERATED",
+        "PLAN_IMPACT_ASSESSED",
+        "POLICY_REEVALUATED",
+        "APPROVED_OR_REJECTED"
+      ],
+      "title": "ValidationStage",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "destructive": {
+      "default": false,
+      "title": "Destructive",
+      "type": "boolean"
+    },
+    "evidence_refs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "plan_actions": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PlanAction"
+      },
+      "title": "Plan Actions",
+      "type": "object"
+    },
+    "post_change_policy_outcomes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Post Change Policy Outcomes",
+      "type": "object"
+    },
+    "stage": {
+      "$ref": "#/$defs/ValidationStage"
+    },
+    "status": {
+      "title": "Status",
+      "type": "string"
+    },
+    "syntax_valid": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Syntax Valid"
+    },
+    "terraform_validated": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Terraform Validated"
+    },
+    "validation_timestamp": {
+      "format": "date-time",
+      "title": "Validation Timestamp",
+      "type": "string"
+    }
+  },
+  "required": [
+    "stage",
+    "status"
+  ],
+  "title": "ValidationResult",
+  "type": "object"
+}

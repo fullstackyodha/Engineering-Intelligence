@@ -1,0 +1,19 @@
+[
+  {
+    "requirement_id": "PROJECT-DB-BACKUP-01",
+    "policy_version_id": "PROJECT-ADDON-v1.0",
+    "title": "RDS backup retention must be at least 7 days",
+    "description": "Project requires PostgreSQL backup retention of at least 7 days.",
+    "category": "resilience",
+    "applicability": {"resource_types": ["aws_db_instance"], "environments": ["production"]},
+    "subject_selector": {"resource_type": "aws_db_instance"},
+    "condition": {"attribute": "backup_retention_period", "operator": "GTE", "expected_value": 7},
+    "evaluation_method": "DETERMINISTIC",
+    "severity": "MEDIUM",
+    "enforcement": "WARN",
+    "evidence_requirements": ["terraform_attribute"],
+    "source_provenance": {"document_id": "project_requirements.md", "section": "RDS-BACKUP"},
+    "evaluator": {"id": "generic-attribute-evaluator", "version": "1.0.0"},
+    "remediation_guidance": "Set backup_retention_period >= 7."
+  }
+]

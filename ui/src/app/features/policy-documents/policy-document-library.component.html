@@ -1,0 +1,48 @@
+<section class="card">
+  <h2>Organization policy document library</h2>
+  <p class="muted small">All members of {{ session.config().organizationId }} can view metadata, parsed text and the original document via short-lived presigned links. Upload, requirement publication and approval remain scoped by role.</p>
+  <form class="row" [formGroup]="form" (ngSubmit)="refresh()">
+    <ei-form-field label="Filter scope level" forId="library-scope-type">
+      <select id="library-scope-type" formControlName="scope_type">
+        <option value="">All levels</option>
+        <option value="ORG">ORG</option>
+        <option value="BUSINESS_UNIT">BUSINESS_UNIT</option>
+        <option value="PROJECT">PROJECT</option>
+        <option value="ENVIRONMENT">ENVIRONMENT</option>
+      </select>
+    </ei-form-field>
+    <ei-form-field label="Filter policy key" forId="library-policy-key">
+      <input id="library-policy-key" formControlName="policy_key" />
+    </ei-form-field>
+    <div class="submit-cell">
+      <button type="submit">Refresh library</button>
+    </div>
+  </form>
+  <table>
+    <thead>
+      <tr><th>Document</th><th>Scope</th><th>Policy / Version</th><th>Status</th><th>Uploaded by</th><th>SHA-256</th><th>S3 reference</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      @for (d of service.documents(); track d.id) {
+        <tr>
+          <td>{{ d.filename }}<div class="muted small">{{ d.page_count ? d.page_count + ' pages · ' : '' }}{{ d.section_count }} sections</div></td>
+          <td><span class="badge neutral">{{ d.scope_type }}</span> {{ d.scope_id }}</td>
+          <td class="mono small">{{ d.version || '—' }} <ei-status-badge [status]="d.version_status || 'UNKNOWN'" /></td>
+          <td>{{ d.status }}</td>
+          <td>{{ d.uploaded_by }}</td>
+          <td class="mono small">{{ d.content_hash.slice(0, 12) }}</td>
+          <td class="mono small s3-cell">{{ d.s3_url }}</td>
+          <td>
+            <div class="actions library-actions">
+              <button type="button" (click)="view(d)">Parsed content</button>
+              <button type="button" (click)="open(d, true)">Preview</button>
+              <button type="button" (click)="open(d, false)">Download</button>
+            </div>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="8"><ei-empty-state message="No policy documents uploaded yet." /></td></tr>
+      }
+    </tbody>
+  </table>
+</section>

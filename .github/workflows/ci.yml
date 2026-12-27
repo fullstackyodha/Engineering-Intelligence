@@ -1,0 +1,185 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install lint/type tools
+        run: pip install -e "./backend[dev]"
+      - name: Ruff
+        working-directory: backend
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Mypy
+        working-directory: backend
+        run: mypy app
+
+  test:
+    runs-on: ubuntu-latest
+    # Optional Postgres service for integration tests: uncomment the block below
+    # and set DATABASE_URL accordingly when SQLite is insufficient.
+    # services:
+    #   postgres:
+    #     image: postgres:16-alpine
+    #     env:
+    #       POSTGRES_USER: ei
+    #       POSTGRES_PASSWORD: ei_test
+    #       POSTGRES_DB: engineering_intelligence_test
+    #     ports: ["5432:5432"]
+    #     options: >-
+    #       --health-cmd "pg_isready -U ei -d engineering_intelligence_test"
+    #       --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: sqlite+pysqlite:////tmp/engineering_intelligence_test.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install dependencies
+        run: pip install -e "./backend[dev]"
+      - name: Pytest
+        working-directory: backend
+        run: pytest -q
+
+  contract:
+    name: Contract schema export check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install dependencies
+        run: pip install -e "./backend[dev]"
+      - name: Verify exported JSON Schemas are up to date
+        working-directory: backend
+        run: python -m app.shared.contracts.export_schemas --check
+
+  docker-build:
+    name: Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: false
+          tags: engineering-intelligence:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  ui-build:
+    name: Angular console + VS Code extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Build Angular console
+        working-directory: ui
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Compile and test VS Code extension
+        working-directory: ide/vscode
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+  cli:
+    name: Enterprise CLI install and checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CLI
+        run: pip install -e "./cli"
+      - name: Verify CLI entrypoint and modules
+        run: |
+          ei --help
+          ei doctor --json
+          python -m compileall -q cli/src/ei
+          pip install pytest
+          PYTHONPATH=cli/src pytest -q cli/tests
+
+  compose-demo:
+    name: Full Docker Compose demo stack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preflight
+        run: bash scripts/preflight.sh
+      - name: Start demo stack
+        working-directory: infra
+        env:
+          POSTGRES_PASSWORD: ci_local_only
+          ENTERPRISE_RBAC_ENABLED: "true"
+          INTERACTIVE_CONTEXT_REQUIRED: "true"
+        run: |
+          docker compose --profile demo up --build -d
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/ready >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS -o /dev/null -w "ui=%{http_code}\n" http://127.0.0.1:8000/ui/
+          curl -fsS -H 'X-Organization-Id: demo-org' -H 'X-Role: ANALYST' \
+            http://127.0.0.1:8000/v1/analyses | tee analyses.json
+          python - <<'PY'
+          import json
+          import urllib.request
+
+          analyses = json.load(open('analyses.json'))['items']
+          assert analyses and analyses[0]['status'] == 'COMPLETED', analyses
+          fp = analyses[0]['workspace_fingerprint']
+          req = urllib.request.Request(
+              'http://127.0.0.1:8000/v1/anchors?workspace_fingerprint=' + fp + '&preferred_only=true',
+              headers={'X-Organization-Id': 'demo-org', 'X-Role': 'ANALYST'},
+          )
+          anchors = json.load(urllib.request.urlopen(req))['anchors']
+          assert anchors and anchors[0]['file_path'] == 'rds.tf' and anchors[0]['line_start'] == 46, anchors
+          print('demo anchors verified:', len(anchors))
+          PY
+      - name: Enterprise CLI smoke against demo stack
+        run: |
+          pip install -e "./cli"
+          ei doctor --api http://127.0.0.1:8000 --path fixtures/stage3_ecs_alb_rds --json
+          ei init --email harshal.solanki@godigitaltc.com \
+            --api http://127.0.0.1:8000 --path fixtures/stage3_ecs_alb_rds --json
+          ei context show --api http://127.0.0.1:8000 --path fixtures/stage3_ecs_alb_rds --json
+          ei policy catalog --api http://127.0.0.1:8000 --path fixtures/stage3_ecs_alb_rds --json
+          ei anchors pull --format vscode \
+            --api http://127.0.0.1:8000 --path fixtures/stage3_ecs_alb_rds --json
+      - name: Tear down
+        if: always()
+        working-directory: infra
+        run: docker compose --profile demo down -v

@@ -1,0 +1,19 @@
+[
+  {
+    "requirement_id": "PROJECT-OPS-01",
+    "policy_version_id": "PROJECT-ADDON-v1.0",
+    "title": "CloudWatch log retention must be explicitly configured",
+    "description": "Project production workloads must declare CloudWatch log group retention explicitly.",
+    "category": "operations",
+    "applicability": {"resource_types": ["aws_cloudwatch_log_group"], "environments": ["production"]},
+    "subject_selector": {"resource_type": "aws_cloudwatch_log_group"},
+    "condition": {"attribute": "retention_in_days", "operator": "EVIDENCE_REQUIRED"},
+    "evaluation_method": "DETERMINISTIC",
+    "severity": "MEDIUM",
+    "enforcement": "WARN",
+    "evidence_requirements": ["terraform_attribute"],
+    "source_provenance": {"document_id": "project_requirements.md", "section": "OPS-LOGGING"},
+    "evaluator": {"id": "cloudwatch-log-retention", "version": "1.0.0"},
+    "remediation_guidance": "Set retention_in_days explicitly on the CloudWatch log group."
+  }
+]

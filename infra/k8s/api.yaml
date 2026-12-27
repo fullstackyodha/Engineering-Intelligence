@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ei-api
+  annotations:
+    # IRSA role from infra/aws/policy-docs-bucket.yaml (least privilege on orgs/* prefix)
+    eks.amazonaws.com/role-arn: "arn:aws:iam::REPLACE_ACCOUNT_ID:role/ei-policy-docs-role"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ei-api
+  labels: { app: ei-api }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: ei-api }
+  template:
+    metadata:
+      labels: { app: ei-api }
+    spec:
+      serviceAccountName: ei-api
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001 }
+      containers:
+        - name: api
+          image: ghcr.io/engineering-intelligence/backend:latest
+          command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+          envFrom:
+            - configMapRef: { name: ei-config }
+            - secretRef: { name: ei-secrets }
+          env:
+            - { name: SERVICE_ROLE, value: api }
+          ports:
+            - { containerPort: 8000, name: http }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: artifacts, mountPath: /artifacts }
+            - { name: ui, mountPath: /ui/dist/console/browser, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+      volumes:
+        - { name: artifacts, persistentVolumeClaim: { claimName: ei-artifacts } }
+        - { name: ui, persistentVolumeClaim: { claimName: ei-ui-dist } }
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ei-api
+spec:
+  selector: { app: ei-api }
+  ports:
+    - { name: http, port: 80, targetPort: 8000 }

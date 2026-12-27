@@ -1,0 +1,85 @@
+{
+  "properties": {
+    "affected_resources": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Affected Resources",
+      "type": "array"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "finding_id": {
+      "title": "Finding Id",
+      "type": "string"
+    },
+    "fingerprint": {
+      "title": "Fingerprint",
+      "type": "string"
+    },
+    "lifecycle_status": {
+      "default": "NEW",
+      "title": "Lifecycle Status",
+      "type": "string"
+    },
+    "occurrence_id": {
+      "title": "Occurrence Id",
+      "type": "string"
+    },
+    "rule_id": {
+      "title": "Rule Id",
+      "type": "string"
+    },
+    "rule_version": {
+      "title": "Rule Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "severity": {
+      "title": "Severity",
+      "type": "string"
+    },
+    "source_location": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Location"
+    }
+  },
+  "required": [
+    "finding_id",
+    "occurrence_id",
+    "fingerprint",
+    "rule_id",
+    "rule_version",
+    "category",
+    "severity",
+    "description"
+  ],
+  "title": "Finding",
+  "type": "object"
+}

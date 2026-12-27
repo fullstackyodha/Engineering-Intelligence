@@ -1,0 +1,19 @@
+.submit-cell {
+  flex: 0 0 auto;
+}
+
+.anchor-card {
+  margin-top: 14px;
+}
+
+.header-row {
+  align-items: center;
+}
+
+.anchor-title {
+  margin: 0;
+}
+
+.diff-block {
+  margin-top: 12px;
+}

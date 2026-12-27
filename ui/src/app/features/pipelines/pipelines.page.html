@@ -1,0 +1,18 @@
+<section class="card">
+  <h2>Deployment pipeline builder (plan-only)</h2>
+  <form class="row" [formGroup]="form" (ngSubmit)="generate()">
+    <ei-form-field label="Analysis ID" forId="pipeline-analysis">
+      <input id="pipeline-analysis" formControlName="analysis_id" />
+    </ei-form-field>
+    <ei-form-field label="Repository" forId="pipeline-repository">
+      <input id="pipeline-repository" formControlName="repository" placeholder="acme/infra" />
+    </ei-form-field>
+    <div class="submit-cell">
+      <button type="submit">Generate workflow</button>
+    </div>
+  </form>
+  @if (pipelines.result(); as p) {
+    <p>Apply allowed: <span class="badge fail">{{ p.apply_allowed }}</span></p>
+    <pre>{{ p.workflow_yaml }}</pre>
+  }
+</section>

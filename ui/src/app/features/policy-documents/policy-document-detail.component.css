@@ -1,0 +1,15 @@
+.header-row {
+  align-items: center;
+}
+
+.detail-title {
+  margin: 0;
+}
+
+h3 {
+  margin-top: 16px;
+}
+
+.section-card {
+  margin-bottom: 8px;
+}

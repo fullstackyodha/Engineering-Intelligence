@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ei-worker
+  labels: { app: ei-worker }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: ei-worker }
+  template:
+    metadata:
+      labels: { app: ei-worker }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001 }
+      containers:
+        - name: worker
+          image: ghcr.io/engineering-intelligence/backend:latest
+          command: ["python", "-m", "app.workers.runner"]
+          envFrom:
+            - configMapRef: { name: ei-config }
+            - secretRef: { name: ei-secrets }
+          env:
+            - { name: SERVICE_ROLE, value: worker }
+            - { name: WORKER_ID, valueFrom: { fieldRef: { fieldPath: metadata.name } } }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: artifacts, mountPath: /artifacts }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: artifacts, persistentVolumeClaim: { claimName: ei-artifacts } }
+        - { name: tmp, emptyDir: {} }

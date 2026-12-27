@@ -1,0 +1,75 @@
+{
+  "$defs": {
+    "AnalysisMode": {
+      "enum": [
+        "SOURCE_STATIC",
+        "RESOLVED_CONFIG",
+        "PLAN_ANALYSIS",
+        "LIVE_CLOUD",
+        "CORRELATED"
+      ],
+      "title": "AnalysisMode",
+      "type": "string"
+    },
+    "CoverageStatus": {
+      "enum": [
+        "ASSESSED",
+        "NOT_ASSESSED",
+        "UNSUPPORTED",
+        "PERMISSION_DENIED",
+        "STALE",
+        "NOT_APPLICABLE",
+        "UNKNOWN"
+      ],
+      "title": "CoverageStatus",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "analysis_mode": {
+      "$ref": "#/$defs/AnalysisMode"
+    },
+    "coverage": {
+      "additionalProperties": {
+        "$ref": "#/$defs/CoverageStatus"
+      },
+      "title": "Coverage",
+      "type": "object"
+    },
+    "evidence_timestamp": {
+      "format": "date-time",
+      "title": "Evidence Timestamp",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scope": {
+      "additionalProperties": true,
+      "title": "Scope",
+      "type": "object"
+    },
+    "versions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Versions",
+      "type": "object"
+    }
+  },
+  "required": [
+    "analysis_mode"
+  ],
+  "title": "ClaimEnvelope",
+  "type": "object"
+}

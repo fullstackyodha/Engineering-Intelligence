@@ -1,0 +1,219 @@
+# Full local/demo/dev/prod runtime for Engineering Intelligence v1.3.
+# Profiles:
+#   demo  - complete local stack + seeded Stage 3 assessment + Angular console at :4200 (built assets at :8000/ui)
+#   dev   - api + worker + Angular dev server (hot reload) + Neo4j optional
+#   prod  - production posture: JWT auth, no trusted headers, no apply, optional Neo4j
+#   isolated / graph - optional Terraform runner and Neo4j GraphStore
+#
+# Security: egress from terraform_worker is denied by default; no host Docker socket,
+# no host/cloud credentials mounted, no long-lived secrets in images.
+
+x-ei-env: &ei-env
+  DATABASE_URL: postgresql+psycopg://ei:${POSTGRES_PASSWORD:-ei_local_dev_only}@postgres:5432/engineering_intelligence
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  LLM_PROVIDER: ${LLM_PROVIDER:-deterministic_mock}
+  LLM_BASE_URL: ${LLM_BASE_URL:-}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_MODEL: ${LLM_MODEL:-mock-1}
+  LLM_TASK_MODEL_PROFILES: ${LLM_TASK_MODEL_PROFILES:-{}}
+  TERRAFORM_RUNNER: ${TERRAFORM_RUNNER:-none}
+  ARTIFACT_BACKEND: ${ARTIFACT_BACKEND:-local}
+  ARTIFACT_ROOT: /artifacts
+  GRAPH_BACKEND: ${GRAPH_BACKEND:-relational}
+  NEO4J_URI: ${NEO4J_URI:-}
+  NEO4J_USER: ${NEO4J_USER:-neo4j}
+  NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
+  APPLY_ENABLED: "false"
+  WORKER_ENABLED: "true"
+  WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-120}
+  RUNTIME_PROFILE: ${RUNTIME_PROFILE:-local}
+  AUTH_MODE: ${AUTH_MODE:-trusted_headers}
+  JWT_SECRET: ${JWT_SECRET:-}
+  JWT_ISSUER: ${JWT_ISSUER:-}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-}
+  API_KEYS: ${API_KEYS:-{}}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200,http://127.0.0.1:4200}
+  RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+  UI_ENABLED: "true"
+  UI_DIST: /ui/dist/console/browser
+  LANGGRAPH_ENABLED: ${LANGGRAPH_ENABLED:-false}
+  ENTERPRISE_RBAC_ENABLED: ${ENTERPRISE_RBAC_ENABLED:-false}
+  INTERACTIVE_CONTEXT_REQUIRED: ${INTERACTIVE_CONTEXT_REQUIRED:-false}
+  CLI_SESSION_TTL_MINUTES: ${CLI_SESSION_TTL_MINUTES:-720}
+  CLI_BOOTSTRAP_RATE_LIMIT_PER_MINUTE: ${CLI_BOOTSTRAP_RATE_LIMIT_PER_MINUTE:-20}
+  ALLOW_UNVERIFIED_EMAIL_BOOTSTRAP: ${ALLOW_UNVERIFIED_EMAIL_BOOTSTRAP:-false}
+  DOCUMENT_STORAGE_BACKEND: ${DOCUMENT_STORAGE_BACKEND:-local}
+  POLICY_DOCS_BUCKET: ${POLICY_DOCS_BUCKET:-}
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+  MAX_POLICY_DOC_BYTES: ${MAX_POLICY_DOC_BYTES:-10485760}
+  PRESIGNED_URL_TTL_SECONDS: ${PRESIGNED_URL_TTL_SECONDS:-900}
+  FIXTURES_ROOT: /fixtures
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ei
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ei_local_dev_only}
+      POSTGRES_DB: engineering_intelligence
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ei -d engineering_intelligence"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: ${EI_IMAGE:-engineering-intelligence}:${EI_IMAGE_TAG:-latest}
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://ei:${POSTGRES_PASSWORD:-ei_local_dev_only}@postgres:5432/engineering_intelligence
+    depends_on:
+      postgres:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: ${EI_IMAGE:-engineering-intelligence}:${EI_IMAGE_TAG:-latest}
+    profiles: ["demo", "dev", "prod"]
+    environment:
+      <<: *ei-env
+      SERVICE_ROLE: api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "${EI_API_PORT:-8000}:8000"
+    volumes:
+      - ../fixtures:/fixtures:ro
+      - ../ui/dist:/ui/dist:ro
+      - ei_artifacts:/artifacts
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 15s
+      timeout: 3s
+      start_period: 10s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: ${EI_IMAGE:-engineering-intelligence}:${EI_IMAGE_TAG:-latest}
+    profiles: ["demo", "dev", "prod"]
+    command: ["python", "-m", "app.workers.runner"]
+    environment:
+      <<: *ei-env
+      SERVICE_ROLE: worker
+      WORKER_ID: ${WORKER_ID:-worker-ei-1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ../fixtures:/fixtures:ro
+      - ei_artifacts:/artifacts
+    healthcheck:
+      disable: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  seed:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: ${EI_IMAGE:-engineering-intelligence}:${EI_IMAGE_TAG:-latest}
+    profiles: ["demo"]
+    command: ["python", "-m", "app.demo.seed"]
+    environment:
+      <<: *ei-env
+      SERVICE_ROLE: seed
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ../fixtures:/fixtures:ro
+      - ei_artifacts:/artifacts
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+  ui:
+    image: node:24-alpine
+    profiles: ["dev"]
+    working_dir: /ui
+    command: ["sh", "-c", "npm install && npm start -- --host 0.0.0.0"]
+    volumes:
+      - ../ui:/ui
+    ports:
+      - "${EI_UI_PORT:-4200}:4200"
+    depends_on:
+      - api
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5.23-community
+    profiles: ["graph"]
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-ei_local_neo4j_only}
+    volumes:
+      - neo4j_data:/data
+    ports:
+      - "${NEO4J_HTTP_PORT:-7474}:7474"
+      - "${NEO4J_BOLT_PORT:-7687}:7687"
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  terraform_worker:
+    # Explicit opt-in only: docker compose --profile isolated run --rm terraform_worker ...
+    # Disposable isolated worker; no host Docker socket, no host/cloud credentials,
+    # no mounted Terraform state/plan, no arbitrary customer script execution.
+    profiles: ["isolated"]
+    image: hashicorp/terraform:1.9.8
+    network_mode: none
+    mem_limit: 512m
+    cpu_count: 1
+    pids_limit: 128
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+
+volumes:
+  postgres_data:
+  ei_artifacts:
+  neo4j_data:

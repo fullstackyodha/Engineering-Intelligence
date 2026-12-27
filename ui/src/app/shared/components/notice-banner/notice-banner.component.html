@@ -1,0 +1,6 @@
+@if (error()) {
+  <div class="msg error" role="alert">{{ error() }}</div>
+}
+@if (notice()) {
+  <div class="msg ok" role="status">{{ notice() }}</div>
+}

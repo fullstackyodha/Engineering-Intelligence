@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+config.json
+.ei/
+
+# Local databases and artifacts
+*.db
+*.sqlite3
+artifacts/
+reports/
+
+# Terraform state/plan artifacts (sensitive; never commit)
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan.json
+
+# Node / Angular / VS Code extension
+node_modules/
+.angular/
+out-tsc/
+ide/vscode/out/
+*.vsix
+npm-debug.log*
+
+# Editors
+.idea/
+.vscode/
+*.swp

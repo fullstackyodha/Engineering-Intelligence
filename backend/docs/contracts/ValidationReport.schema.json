@@ -1,0 +1,61 @@
+{
+  "properties": {
+    "parse_errors": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Parse Errors",
+      "type": "array"
+    },
+    "partial_result_reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Partial Result Reasons",
+      "type": "array"
+    },
+    "plan_errors": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Plan Errors",
+      "type": "array"
+    },
+    "scanner_failures": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Scanner Failures",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "unresolved_dependencies": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unresolved Dependencies",
+      "type": "array"
+    },
+    "unsupported_resource_types": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unsupported Resource Types",
+      "type": "array"
+    },
+    "unsupported_syntax": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unsupported Syntax",
+      "type": "array"
+    }
+  },
+  "title": "ValidationReport",
+  "type": "object"
+}

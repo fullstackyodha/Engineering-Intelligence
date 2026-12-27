@@ -1,0 +1,35 @@
+nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 22px;
+  border-bottom: 1px solid var(--border);
+  background: #10192f;
+}
+
+nav a {
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text);
+}
+
+nav a:hover {
+  border-color: var(--border);
+}
+
+nav a.active {
+  background: var(--panel-2);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.scope-pill {
+  align-self: center;
+}
+
+main {
+  padding: 20px 22px 60px;
+  max-width: 1500px;
+  margin: 0 auto;
+}

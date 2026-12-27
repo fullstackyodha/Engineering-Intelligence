@@ -1,0 +1,258 @@
+# Deploys ONLY this platform's own artifacts: backend image, UI bundle,
+# VS Code .vsix and CLI wheel/sdist.
+# Never runs terraform apply and never performs autonomous customer deployment:
+# proposed infrastructure changes require separate authorized human approval.
+
+name: Deploy
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Deployment target
+        type: choice
+        options: [demo, production]
+        default: demo
+      components:
+        description: Comma-separated components to roll out
+        type: string
+        default: "migrate,backend,ui"
+  # main is deployed to Demo only after the CI workflow succeeds.
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ei-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-push:
+    name: Build and push backend image to GHCR
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image-tag: ${{ steps.tag.outputs.value }}
+      image-ref: ghcr.io/${{ github.repository }}/api:${{ steps.tag.outputs.value }}
+    env:
+      COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Resolve image tag
+        id: tag
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            echo "value=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=sha-${COMMIT_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Metadata (sha + semver tags)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/api
+          tags: |
+            type=raw,value=${{ steps.tag.outputs.value }}
+            type=sha
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  build-ui:
+    name: Build Angular console bundle
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Typecheck and build
+        working-directory: ui
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm run build
+      - name: Package UI bundle
+        run: tar -czf ui-dist.tar.gz -C ui/dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-dist
+          path: ui-dist.tar.gz
+          retention-days: 14
+
+  build-distributions:
+    name: Package VS Code extension and CLI
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build CLI wheel and sdist
+        run: |
+          pip install --upgrade build
+          python -m build cli --outdir dist/cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-dist
+          path: dist/cli/*
+          retention-days: 30
+      - name: Test and package VS Code extension
+        working-directory: ide/vscode
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: ide/vscode/*.vsix
+          retention-days: 30
+
+  release:
+    name: Publish versioned release artifacts
+    needs: [build-and-push, build-ui, build-distributions]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+      - name: Create GitHub Release with VSIX and CLI wheel/sdist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            release-artifacts/cli-dist/* \
+            release-artifacts/vsix/*
+
+  deploy-demo:
+    name: Deploy to demo (automatic on CI success)
+    needs: [build-and-push, build-ui]
+    if: >-
+      vars.DEMO_DEPLOY_HOST != '' &&
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main') ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'demo'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-dist
+          path: ui-dist
+      - name: Install least-privilege deploy SSH key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEMO_DEPLOY_SSH_KEY || secrets.DEPLOY_SSH_KEY }}
+      - name: Roll out backend + UI with healthcheck and rollback
+        env:
+          IMAGE_TAG: ${{ needs.build-and-push.outputs.image-tag }}
+          IMAGE: ${{ needs.build-and-push.outputs.image-ref }}
+          DEPLOY_HOST: ${{ vars.DEMO_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEMO_DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEMO_DEPLOY_PATH }}
+          COMPONENTS: ${{ inputs.components || 'migrate,backend,ui' }}
+        run: |
+          : "${DEPLOY_USER:?Set DEMO_DEPLOY_USER repository variable}"
+          : "${DEPLOY_PATH:?Set DEMO_DEPLOY_PATH repository variable}"
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          scp -q scripts/deploy-rollout.sh ui-dist/ui-dist.tar.gz \
+            "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" \
+            "EI_IMAGE='$IMAGE' EI_IMAGE_TAG='$IMAGE_TAG' DEPLOY_PATH='$DEPLOY_PATH' \
+             COMPONENTS='$COMPONENTS' bash '$DEPLOY_PATH/deploy-rollout.sh'"
+
+  deploy:
+    name: Deploy to production
+    needs: [build-and-push, build-ui]
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'production')
+    runs-on: ubuntu-latest
+    # Configure required reviewers for the protected "production" environment in
+    # repository settings before enabling this job.
+    environment:
+      name: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-dist
+          path: ui-dist
+      - name: Install least-privilege deploy SSH key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+      - name: Migrate, roll out, healthcheck and rollback on failure
+        env:
+          IMAGE_TAG: ${{ needs.build-and-push.outputs.image-tag }}
+          IMAGE: ${{ needs.build-and-push.outputs.image-ref }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          COMPONENTS: ${{ inputs.components || 'migrate,backend,ui' }}
+        run: |
+          : "${DEPLOY_HOST:?Set DEPLOY_HOST repository variable}"
+          : "${DEPLOY_USER:?Set DEPLOY_USER repository variable}"
+          : "${DEPLOY_PATH:?Set DEPLOY_PATH repository variable}"
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          scp -q scripts/deploy-rollout.sh ui-dist/ui-dist.tar.gz \
+            "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" \
+            "EI_IMAGE='$IMAGE' EI_IMAGE_TAG='$IMAGE_TAG' DEPLOY_PATH='$DEPLOY_PATH' \
+             COMPONENTS='$COMPONENTS' bash '$DEPLOY_PATH/deploy-rollout.sh'"

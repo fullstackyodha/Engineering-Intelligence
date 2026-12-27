@@ -1,0 +1,7 @@
+<span
+  class="badge"
+  [class.pass]="resolvedVariant() === 'pass'"
+  [class.fail]="resolvedVariant() === 'fail'"
+  [class.unknown]="resolvedVariant() === 'unknown'"
+  [class.neutral]="resolvedVariant() === 'neutral'"
+>{{ text() }}</span>

@@ -1,0 +1,68 @@
+<section class="card">
+  <h2>Explicit organisation / business unit / project / environment / repository mapping</h2>
+  <form class="row" [formGroup]="scopeForm" (ngSubmit)="saveScope()">
+    <ei-form-field label="Business unit key" forId="scope-bu">
+      <input id="scope-bu" formControlName="business_unit_key" placeholder="bu-payments" />
+    </ei-form-field>
+    <ei-form-field label="Project key" forId="scope-project">
+      <input id="scope-project" formControlName="project_key" placeholder="stage3-project" />
+    </ei-form-field>
+    <ei-form-field label="Environment key" forId="scope-env">
+      <input id="scope-env" formControlName="environment_key" placeholder="production" />
+    </ei-form-field>
+    <ei-form-field label="Repository key" forId="scope-repo">
+      <input id="scope-repo" formControlName="repository_key" placeholder="demo-infra" />
+    </ei-form-field>
+    <ei-form-field label="Terraform root path" forId="scope-root">
+      <input id="scope-root" formControlName="root_path" placeholder="stage3_ecs_alb_rds" />
+    </ei-form-field>
+    <div class="submit-cell">
+      <button type="submit">Save mapping</button>
+    </div>
+  </form>
+  @if (overview.workspace.context(); as context) {
+    <h3 class="context-title">Current context</h3>
+    <pre>{{ context | json }}</pre>
+  }
+</section>
+
+<section class="card">
+  <h2>Assessments</h2>
+  <form class="row" [formGroup]="analysisForm" (ngSubmit)="createAnalysis()">
+    <ei-form-field label="Project" forId="analysis-project">
+      <input id="analysis-project" formControlName="project_id" />
+    </ei-form-field>
+    <ei-form-field label="Snapshot root (local demo)" forId="analysis-root">
+      <input id="analysis-root" formControlName="snapshot_root" placeholder="/fixtures/stage3_ecs_alb_rds" />
+    </ei-form-field>
+    <ei-form-field label="Mode" forId="analysis-mode">
+      <select id="analysis-mode" formControlName="analysis_mode">
+        <option>SOURCE_STATIC</option>
+        <option>TERRAFORM_PLAN</option>
+        <option>AWS_OBSERVED</option>
+      </select>
+    </ei-form-field>
+    <div class="submit-cell">
+      <button type="submit">Create &amp; run</button>
+    </div>
+  </form>
+  <table>
+    <thead>
+      <tr><th>Analysis</th><th>Project</th><th>Status</th><th>Mode</th><th>Workspace fingerprint</th><th>Open</th></tr>
+    </thead>
+    <tbody>
+      @for (a of overview.workspace.analyses(); track a.analysis_id) {
+        <tr>
+          <td class="mono small">{{ a.analysis_id }}</td>
+          <td>{{ a.project_id }}</td>
+          <td><ei-status-badge [status]="a.status" /></td>
+          <td>{{ a.analysis_mode }}</td>
+          <td class="mono small">{{ a.workspace_fingerprint || '—' }}</td>
+          <td><button type="button" (click)="openAnalysis(a.analysis_id)">Inspect</button></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6" class="muted">No analyses yet. Create one or start the demo stack with --profile demo.</td></tr>
+      }
+    </tbody>
+  </table>
+</section>

@@ -1,0 +1,16 @@
+.submit-cell {
+  flex: 0 0 auto;
+}
+
+table {
+  margin-top: 12px;
+}
+
+.s3-cell {
+  max-width: 240px;
+  word-break: break-all;
+}
+
+.library-actions {
+  margin-top: 0;
+}

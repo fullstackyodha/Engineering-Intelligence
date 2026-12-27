@@ -1,0 +1,72 @@
+<section class="card">
+  <h2>Decision package · {{ form.controls.analysis_id.value || '—' }}</h2>
+  <form class="row" [formGroup]="form" (ngSubmit)="load()">
+    <ei-form-field label="Analysis ID" forId="decision-analysis">
+      <input id="decision-analysis" formControlName="analysis_id" />
+    </ei-form-field>
+    <div class="submit-cell">
+      <button type="submit">Load</button>
+    </div>
+  </form>
+
+  @if (pkg.pkg(); as p) {
+    <p>
+      Validation:
+      <ei-status-badge [status]="p.validation?.status || 'UNKNOWN'" />
+      · Stage: {{ p.validation?.stage }}
+      · Destructive: {{ p.validation?.destructive }}
+      · Preferred option: <span class="mono">{{ p.recommendation?.preferred_option_id }}</span>
+    </p>
+
+    <h3>Policy outcomes</h3>
+    <table>
+      <thead><tr><th>Requirement</th><th>Scope</th><th>Outcome</th></tr></thead>
+      <tbody>
+        @for (o of p.policy_outcomes || []; track o.requirement_id) {
+          <tr>
+            <td>{{ o.requirement_id }}</td>
+            <td>{{ o.policy_scope }}</td>
+            <td><ei-status-badge [status]="o.outcome || 'UNKNOWN'" /></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <h3>Options</h3>
+    @for (o of p.recommendation?.options || []; track o.option_id) {
+      <div class="card option-card">
+        <div class="row header-row">
+          <strong class="mono">{{ o.option_id }}</strong>
+          @if (o.option_id === p.recommendation?.preferred_option_id) {
+            <span class="badge pass">PREFERRED</span>
+          }
+          <ei-status-badge [status]="o.validation_status || 'UNKNOWN'" variant="neutral" />
+        </div>
+        @if (o.summary) { <p>{{ o.summary }}</p> }
+        @for (patch of p.patches || []; track patch.option_id + patch.source_file) {
+          @if (patch.option_id === o.option_id) {
+            <ei-code-block [content]="patch.unified_diff" />
+          }
+        }
+        @if (o.ai_assumptions?.length || o.evidence_gaps?.length || o.reviewer_questions?.length) {
+          <ul class="small muted">
+            @for (s of o.ai_assumptions || []; track s) { <li>AI assumption (advisory): {{ s }}</li> }
+            @for (s of o.evidence_gaps || []; track s) { <li>Evidence gap: {{ s }}</li> }
+            @for (s of o.reviewer_questions || []; track s) { <li>Reviewer question: {{ s }}</li> }
+          </ul>
+        }
+      </div>
+    }
+
+    <h3>Claim-verified AI statements</h3>
+    <ul class="small">
+      @for (c of p.ai_verified_claims || []; track c.claim_text) {
+        <li><ei-status-badge [status]="c.verification_status" /> {{ c.claim_text }}</li>
+      }
+    </ul>
+
+    <h3>Post-change policy outcomes &amp; plan actions</h3>
+    <ei-code-block [content]="asJson(p.validation?.post_change_policy_outcomes)" />
+    <ei-code-block [content]="asJson(p.validation?.plan_actions)" />
+  }
+</section>

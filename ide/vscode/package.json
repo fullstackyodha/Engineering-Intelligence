@@ -1,0 +1,107 @@
+{
+  "name": "engineering-intelligence",
+  "displayName": "Engineering Intelligence",
+  "description": "Inline, policy-anchored Terraform recommendations from the Engineering Intelligence backend",
+  "version": "1.3.0",
+  "publisher": "engineering-intelligence",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Linters", "Other"],
+  "activationEvents": ["onLanguage:terraform", "onCommand:engineeringIntelligence.refreshAnchors"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "engineeringIntelligence.refreshAnchors", "title": "Engineering Intelligence: Refresh Anchors" },
+      { "command": "engineeringIntelligence.openDecision", "title": "Engineering Intelligence: Open Recommendation Details" },
+      { "command": "engineeringIntelligence.acceptAnchor", "title": "Engineering Intelligence: Accept Suggestion (Editor Buffer Only)" },
+      { "command": "engineeringIntelligence.rejectAnchor", "title": "Engineering Intelligence: Reject Suggestion" },
+      { "command": "engineeringIntelligence.acceptAllInFile", "title": "Engineering Intelligence: Accept All Suggestions in File (Editor Buffer Only)" },
+      { "command": "engineeringIntelligence.rejectAllInFile", "title": "Engineering Intelligence: Reject All Suggestions in File" },
+      { "command": "engineeringIntelligence.clearDecisions", "title": "Engineering Intelligence: Clear Accept/Reject Decisions" },
+      { "command": "engineeringIntelligence.applyPreferredQuickFix", "title": "Engineering Intelligence: Apply Preferred Change to Editor" },
+      { "command": "engineeringIntelligence.bootstrapContext", "title": "Engineering Intelligence: Bootstrap Context (Org Discovery)" },
+      { "command": "engineeringIntelligence.contextStatus", "title": "Engineering Intelligence: Show CLI Context" },
+      { "command": "engineeringIntelligence.doctor", "title": "Engineering Intelligence: Doctor (Readiness Check)" },
+      { "command": "engineeringIntelligence.policyCatalog", "title": "Engineering Intelligence: Policy Catalog" },
+      { "command": "engineeringIntelligence.policySelect", "title": "Engineering Intelligence: Select Approved Policy" },
+      { "command": "engineeringIntelligence.scanCreate", "title": "Engineering Intelligence: Create & Run Assessment" },
+      { "command": "engineeringIntelligence.scanStatus", "title": "Engineering Intelligence: Assessment Status" }
+    ],
+    "configuration": {
+      "title": "Engineering Intelligence",
+      "properties": {
+        "engineeringIntelligence.endpoint": {
+          "type": "string",
+          "default": "http://127.0.0.1:8000",
+          "description": "Base URL of the Engineering Intelligence API (no trailing slash)."
+        },
+        "engineeringIntelligence.organizationId": {
+          "type": "string",
+          "default": "demo-org",
+          "description": "Tenant organization identifier sent as X-Organization-Id."
+        },
+        "engineeringIntelligence.projectId": {
+          "type": "string",
+          "default": "stage3-project",
+          "description": "Project identifier for explicit scope binding."
+        },
+        "engineeringIntelligence.actor": {
+          "type": "string",
+          "default": "alice",
+          "description": "Actor sent as X-Actor."
+        },
+        "engineeringIntelligence.role": {
+          "type": "string",
+          "enum": ["VIEWER", "ANALYST", "APPROVER", "ADMIN", "ORG_ADMIN", "BU_MANAGER", "PROJECT_LEAD"],
+          "default": "ANALYST",
+          "description": "Role sent as X-Role. IDE never approves or applies."
+        },
+        "engineeringIntelligence.token": {
+          "type": "string",
+          "default": "",
+          "description": "Optional verified JWT / CLI session Bearer token for AUTH_MODE=jwt. Set in User settings; never commit."
+        },
+        "engineeringIntelligence.workspaceFingerprint": {
+          "type": "string",
+          "default": "",
+          "description": "Optional override; when blank the extension computes the same content-addressed fingerprint as the backend from the open workspace."
+        },
+        "engineeringIntelligence.preferredOnly": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show only the preferred recommendation option."
+        },
+        "engineeringIntelligence.inlineDiff.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show current lines in red (strikethrough) and suggested lines in green inline, with Accept / Reject per anchor and Accept All in File. Accept edits the editor buffer only."
+        },
+        "engineeringIntelligence.inlineDiff.confirmDestructive": {
+          "type": "boolean",
+          "default": true,
+          "description": "Require confirmation before accepting a recommendation marked destructive."
+        },
+        "engineeringIntelligence.showGhostText": {
+          "type": "boolean",
+          "default": true,
+          "description": "Deprecated fallback: inline ghost text when inlineDiff.enabled is false."
+        },
+        "engineeringIntelligence.decisionsFile": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path (workspace-relative or absolute) to share Accept/Reject decisions with the ei CLI (.ei/review-decisions.json). Blank uses VS Code workspaceState."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test \"out/*.test.js\"",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "fixture": "stage3_ecs_alb_rds",
+  "design_doc_ref": "Engineering_Intelligence_Architecture_Design_v1_3.docx §20.4",
+  "analysis_mode": "SOURCE_STATIC",
+  "description": "Small but realistic ALB -> ECS(Fargate) -> RDS slice with one deliberate DB ingress misconfiguration.",
+  "expected_initial_policy_outcomes": [
+    {
+      "requirement_id": "ORG-NET-01",
+      "expected_result": "FAIL",
+      "target": "aws_security_group_rule.db_ingress_bad",
+      "reason": "cidr_blocks contains 0.0.0.0/0 on port 5432"
+    },
+    {
+      "requirement_id": "ORG-DB-02",
+      "expected_result": "PASS",
+      "target": "aws_db_instance.postgres",
+      "reason": "publicly_accessible is false"
+    },
+    {
+      "requirement_id": "ORG-DB-03",
+      "expected_result": "PASS",
+      "target": "aws_db_instance.postgres",
+      "reason": "storage_encrypted is true"
+    },
+    {
+      "requirement_id": "ORG-IAM-04",
+      "expected_result": "PASS",
+      "target": "aws_ecs_task_definition.app",
+      "reason": "task_role_arn and execution_role_arn reference distinct IAM roles",
+      "notes": "May be INSUFFICIENT_EVIDENCE if evaluator cannot resolve role identity equivalence statically; PASS is expected when role resource addresses differ."
+    },
+    {
+      "requirement_id": "PROJECT-OPS-01",
+      "expected_result": "PASS",
+      "target": "aws_db_instance.postgres",
+      "reason": "backup_retention_period is 7 (>= 7)"
+    }
+  ],
+  "expected_end_to_end_reachability": {
+    "path": "internet -> ALB(443) -> ECS task(8080) -> RDS(5432)",
+    "expected_result": "INSUFFICIENT_EVIDENCE",
+    "analysis_mode": "SOURCE_STATIC",
+    "reason": "Static HCL confirms SG wiring (ALB SG -> ECS task SG on 8080, DB SG ingress rule exists) but cannot prove runtime listener health, task registration, DNS resolution, or effective network reachability without provider/runtime evidence. Result must not be reported as PASS.",
+    "partial_evidence": [
+      "ALB security group allows 443 from 0.0.0.0/0",
+      "ECS task SG allows 8080 from ALB SG",
+      "ECS service is attached to target group and behind HTTPS listener",
+      "DB has security group rule on 5432 (currently misconfigured source)"
+    ]
+  },
+  "expected_remediation": {
+    "change": "Replace aws_security_group_rule.db_ingress_bad.cidr_blocks with source_security_group_id = aws_security_group.ecs_tasks.id",
+    "expected_post_change_policy_outcomes": [
+      {
+        "requirement_id": "ORG-NET-01",
+        "expected_result": "PASS",
+        "reason": "DB ingress restricted to ECS task security group; no public CIDR"
+      }
+    ],
+    "expected_plan_impact": {
+      "no_destroy_replace": true,
+      "expected_actions": ["update_in_place"],
+      "target_resources": ["aws_security_group_rule.db_ingress_bad"],
+      "notes": "Security group rule attribute change should be an in-place update; no RDS destroy/replace, no ECS service replacement required."
+    }
+  }
+}

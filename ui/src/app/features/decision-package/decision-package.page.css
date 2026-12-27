@@ -1,0 +1,15 @@
+.submit-cell {
+  flex: 0 0 auto;
+}
+
+h3 {
+  margin-top: 16px;
+}
+
+.option-card {
+  margin-top: 12px;
+}
+
+.header-row {
+  align-items: center;
+}

@@ -1,0 +1,13 @@
+<h3>Human review · normalized requirements</h3>
+<p class="muted small">Paste the human-reviewed JSON array of PolicyRequirement objects (one per clause). Requirements are validated against the controlled vocabulary, bound to <span class="mono">source_provenance.document_id</span>, stored append-only, and then require explicit human approval.</p>
+<textarea
+  rows="12"
+  aria-label="Human-reviewed PolicyRequirement JSON"
+  [value]="service.requirementsJson()"
+  (input)="onJsonInput($event)"
+></textarea>
+<div class="actions">
+  <button type="button" (click)="publish()">Publish draft requirements</button>
+  <button type="button" (click)="approve()">Approve version</button>
+  <button type="button" (click)="loadCurrent()">Load current requirements</button>
+</div>

@@ -1,0 +1,72 @@
+{
+  "$defs": {
+    "CoverageStatus": {
+      "enum": [
+        "ASSESSED",
+        "NOT_ASSESSED",
+        "UNSUPPORTED",
+        "PERMISSION_DENIED",
+        "STALE",
+        "NOT_APPLICABLE",
+        "UNKNOWN"
+      ],
+      "title": "CoverageStatus",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "attempted_at": {
+      "format": "date-time",
+      "title": "Attempted At",
+      "type": "string"
+    },
+    "capability": {
+      "title": "Capability",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scope": {
+      "title": "Scope",
+      "type": "string"
+    },
+    "source_or_permission_limitation": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Or Permission Limitation"
+    },
+    "status": {
+      "$ref": "#/$defs/CoverageStatus"
+    }
+  },
+  "required": [
+    "scope",
+    "capability",
+    "status"
+  ],
+  "title": "Coverage",
+  "type": "object"
+}

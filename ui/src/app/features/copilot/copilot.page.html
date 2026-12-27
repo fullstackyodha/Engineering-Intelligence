@@ -1,0 +1,18 @@
+<section class="card">
+  <h2>Architecture Copilot (advisory only)</h2>
+  <p class="muted small">Answers are grounded in scoped, fresh evidence and claim-verified. Coverage warnings are surfaced when analysis is static-only.</p>
+  <form class="row" [formGroup]="form" (ngSubmit)="ask()">
+    <ei-form-field label="Analysis ID" forId="copilot-analysis">
+      <input id="copilot-analysis" formControlName="analysis_id" />
+    </ei-form-field>
+    <ei-form-field class="question-field" label="Question" forId="copilot-question">
+      <input id="copilot-question" formControlName="question" />
+    </ei-form-field>
+    <div class="submit-cell">
+      <button type="submit">Ask</button>
+    </div>
+  </form>
+  @if (copilot.answer(); as answer) {
+    <pre>{{ answer | json }}</pre>
+  }
+</section>

@@ -1,0 +1,7 @@
+.question-field {
+  flex: 3 1 320px;
+}
+
+.submit-cell {
+  flex: 0 0 auto;
+}

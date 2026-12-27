@@ -1,0 +1,30 @@
+<header class="topbar">
+  <div class="brand">
+    Engineering Intelligence
+    <small>v1.3 · Evidence-grounded, human-authorized</small>
+  </div>
+  <form class="session-form row" [formGroup]="form" (ngSubmit)="applySession()">
+    <ei-form-field label="API endpoint (blank = same origin)" forId="cfg-endpoint">
+      <input id="cfg-endpoint" formControlName="endpoint" placeholder="/v1 or http://127.0.0.1:8000" />
+    </ei-form-field>
+    <ei-form-field label="Organization" forId="cfg-org">
+      <input id="cfg-org" formControlName="organizationId" />
+    </ei-form-field>
+    <ei-form-field label="Actor" forId="cfg-actor">
+      <input id="cfg-actor" formControlName="actor" />
+    </ei-form-field>
+    <ei-form-field label="Role" forId="cfg-role">
+      <select id="cfg-role" formControlName="role">
+        @for (role of roles; track role) {
+          <option [value]="role">{{ role }}</option>
+        }
+      </select>
+    </ei-form-field>
+    <ei-form-field label="JWT (production)" forId="cfg-token">
+      <input id="cfg-token" formControlName="token" placeholder="optional Bearer token" />
+    </ei-form-field>
+    <div class="apply-cell">
+      <button type="submit">Apply session</button>
+    </div>
+  </form>
+</header>

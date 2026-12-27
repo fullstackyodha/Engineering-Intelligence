@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Private, versioned, encrypted S3 bucket and least-privilege IAM role for Engineering
+  Intelligence PDF/DOCX policy documents. Works for AWS Demo (EC2 instance profile)
+  and AWS Production (EKS IRSA).
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    AllowedValues: [demo, production]
+    Description: Deployment tier suffix for the bucket name.
+  AllowedCorsOrigin:
+    Type: String
+    Description: Exact HTTPS origin of the Angular console, e.g. https://ei.example.com (no trailing slash).
+  EksOidcProviderArn:
+    Type: String
+    Default: ''
+    Description: EKS OIDC provider ARN for IRSA (production only; leave blank for demo).
+
+Conditions:
+  HasEksOidc: !Not [!Equals [!Ref EksOidcProviderArn, '']]
+
+Resources:
+  PolicyDocsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'ei-policy-docs-${EnvironmentName}-${AWS::AccountId}'
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ['*']
+            AllowedMethods: [GET, HEAD]
+            AllowedOrigins: [!Ref AllowedCorsOrigin]
+            ExposedHeaders: [ETag]
+            MaxAge: 300
+      LifecycleConfiguration:
+        Rules:
+          - Id: AbortIncompleteMultipartUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+
+  PolicyDocsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PolicyDocsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt PolicyDocsBucket.Arn
+              - !Sub '${PolicyDocsBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  PolicyDocsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'ei-policy-docs-${EnvironmentName}-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EC2InstanceProfile
+            Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+          - !If
+            - HasEksOidc
+            - Sid: EksIRSA
+              Effect: Allow
+              Principal:
+                Federated: !Ref EksOidcProviderArn
+              Action: sts:AssumeRoleWithWebIdentity
+              Condition:
+                StringEquals:
+                  !Sub '${EksOidcProviderArn}:sub': 'system:serviceaccount:default:ei-api'
+                  !Sub '${EksOidcProviderArn}:aud': sts.amazonaws.com
+            - !Ref AWS::NoValue
+      Policies:
+        - PolicyName: EiPolicyDocsObjectAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: TenantScopedObjectOps
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:HeadObject
+                  - s3:DeleteObject
+                Resource: !Sub '${PolicyDocsBucket.Arn}/orgs/*'
+              - Sid: ListTenantPrefixOnly
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt PolicyDocsBucket.Arn
+                Condition:
+                  StringLike:
+                    s3:prefix: 'orgs/*'
+
+  PolicyDocsInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: !Sub 'ei-policy-docs-${EnvironmentName}-profile'
+      Roles: [!Ref PolicyDocsRole]
+
+Outputs:
+  BucketName:
+    Value: !Ref PolicyDocsBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-BucketName'
+  RoleArn:
+    Value: !GetAtt PolicyDocsRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-RoleArn'
+  InstanceProfileName:
+    Value: !Ref PolicyDocsInstanceProfile

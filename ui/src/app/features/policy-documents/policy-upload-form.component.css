@@ -1,0 +1,15 @@
+.summary-field {
+  flex: 2 1 240px;
+}
+
+.file-row {
+  margin-top: 12px;
+}
+
+.file-field {
+  flex: 2 1 320px;
+}
+
+.submit-cell {
+  flex: 0 0 auto;
+}

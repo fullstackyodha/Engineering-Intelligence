@@ -1,0 +1,14 @@
+<ei-session-bar />
+
+<nav aria-label="Console sections">
+  @for (t of tabs; track t.path) {
+    <a [routerLink]="['/', t.path]" routerLinkActive="active">{{ t.label }}</a>
+  }
+  <span class="spacer"></span>
+  <span class="badge neutral pill scope-pill">Scope: {{ session.config().organizationId }} / {{ session.config().role }}</span>
+</nav>
+
+<main>
+  <ei-notice-banner [error]="notifications.lastError()" [notice]="notifications.notice()" />
+  <router-outlet />
+</main>

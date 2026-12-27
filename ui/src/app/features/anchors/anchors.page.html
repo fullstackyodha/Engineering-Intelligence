@@ -1,0 +1,61 @@
+<section class="card">
+  <h2>IDE-anchored recommendations</h2>
+  <p class="muted small">Each anchor binds a policy requirement to the exact Terraform file and line range, workspace fingerprint, Terraform address and verified advisory context. Open the exact line in VS Code with the deep link.</p>
+  <form class="row" [formGroup]="form" (ngSubmit)="loadAnchors()">
+    <ei-form-field label="Workspace fingerprint" forId="anchor-fingerprint">
+      <input id="anchor-fingerprint" formControlName="workspaceFingerprint" placeholder="Paste fingerprint from seed log or analysis" />
+    </ei-form-field>
+    <ei-form-field label="Analysis ID (optional)" forId="anchor-analysis">
+      <input id="anchor-analysis" formControlName="analysis_id" />
+    </ei-form-field>
+    <ei-form-field label="File path (optional)" forId="anchor-path">
+      <input id="anchor-path" formControlName="file_path" />
+    </ei-form-field>
+    <ei-form-field label="Preferred only" forId="anchor-preferred">
+      <select id="anchor-preferred" formControlName="preferredOnly">
+        <option [ngValue]="true">Yes</option>
+        <option [ngValue]="false">No</option>
+      </select>
+    </ei-form-field>
+    <div class="submit-cell">
+      <button type="submit">Fetch anchors</button>
+    </div>
+  </form>
+</section>
+
+@for (a of anchors.anchors(); track a.analysis_id + a.option_id + a.file_path + a.line_start) {
+  <section class="card anchor-card">
+    <div class="row header-row">
+      <h3 class="anchor-title">{{ a.requirement_id }} · {{ a.policy_scope }} {{ a.policy_version_id }}</h3>
+      @if (a.is_preferred) {
+        <span class="badge pass">PREFERRED</span>
+      }
+      <span class="badge neutral mono">{{ a.tf_address }}</span>
+      <span class="badge unknown mono">{{ a.plan_action }}</span>
+      <ei-status-badge [status]="a.validation_status" variant="neutral" />
+      <span class="spacer"></span>
+      <a class="badge" [href]="anchors.deepLink(a)">Open in VS Code: {{ a.file_path }}:{{ a.line_start }}</a>
+    </div>
+    <p class="small muted">Org {{ a.organization_id }} · BU {{ a.business_unit_id || '—' }} · Project {{ a.project_id }} · Env {{ a.environment_id || '—' }} · Option {{ a.option_id }} · Finding {{ a.finding_id || '—' }} · Fingerprint <span class="mono">{{ a.workspace_fingerprint || '—' }}</span></p>
+    @if (a.summary) {
+      <p>{{ a.summary }}</p>
+    }
+    <div class="diff-block">
+      <label>Proposed change (lines {{ a.line_start }}–{{ a.line_end }})</label>
+      <pre>{{ a.unified_diff }}</pre>
+    </div>
+    @if (a.assumptions.length || a.ai_assumptions.length || a.evidence_gaps.length || a.reviewer_questions.length) {
+      <p class="small"><strong>Advisory context</strong> (claim-verified where marked; never authoritative evidence):</p>
+      <ul class="small muted">
+        @for (s of a.assumptions; track s) { <li>Assumption: {{ s }}</li> }
+        @for (s of a.ai_assumptions; track s) { <li>AI assumption (advisory): {{ s }}</li> }
+        @for (s of a.evidence_gaps; track s) { <li>Evidence gap: {{ s }}</li> }
+        @for (s of a.reviewer_questions; track s) { <li>Reviewer question: {{ s }}</li> }
+      </ul>
+    }
+  </section>
+} @empty {
+  <section class="card">
+    <ei-empty-state message="No anchors matched. Set the workspace fingerprint from a completed assessment and fetch again." />
+  </section>
+}

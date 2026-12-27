@@ -1,0 +1,32 @@
+@if (service.selected(); as d) {
+  <section class="card">
+    <div class="row header-row">
+      <h2 class="detail-title">Parsed policy document · {{ d.filename }}</h2>
+      <span class="spacer"></span>
+      <span class="badge neutral mono">{{ d.content_hash }}</span>
+      <button type="button" (click)="open(d, true)">Preview original</button>
+      <button type="button" (click)="open(d, false)">Download original</button>
+    </div>
+    <p class="small muted">S3: <span class="mono">{{ d.s3_url }}</span> · {{ d.content_type }} · {{ d.file_size_bytes }} bytes · Scope {{ d.scope_type }}/{{ d.scope_id }}</p>
+
+    <h3>Parsed text</h3>
+    <ei-code-block [content]="d.parsed_text || 'No parsed text available.'" />
+
+    <h3>AI draft extraction (advisory — not authoritative evidence)</h3>
+    <ei-code-block [content]="d.ai_draft || 'No AI draft available.'" />
+
+    <h3>Parsed sections</h3>
+    @for (s of d.parsed_sections || []; track s.location + s.heading) {
+      <div class="card section-card">
+        <div class="row header-row">
+          <strong>{{ s.heading }}</strong>
+          <span class="spacer"></span>
+          <span class="badge neutral mono">{{ s.location }}</span>
+        </div>
+        <ei-code-block [content]="s.text" />
+      </div>
+    }
+
+    <ei-policy-requirements-editor [doc]="d" />
+  </section>
+}

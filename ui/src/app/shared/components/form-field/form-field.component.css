@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+}
