@@ -34,6 +34,8 @@ Full instructions: [docs/deployment.md](docs/deployment.md) (component-by-compon
 | Angular console (`/ui`) | [docs/ui-guide.md](docs/ui-guide.md) — use cases, session setup, all 9 tabs/fields/actions (including PDF/DOCX **Policy Documents**), end-to-end demo walkthrough, troubleshooting |
 | VS Code extension | [docs/extension-guide.md](docs/extension-guide.md) — use cases, install/config, all settings & commands, inline red/green review, CLI-equivalent workflows, security boundary |
 
+**Tech demo and product pitch:** [docs/tech-demo-and-pitch.md](docs/tech-demo-and-pitch.md) — presenter script and handout covering all 50 tables, every component and surface, a scripted live demo, tech stack/infra, worked examples and an end-user guide.
+
 ## Setup and runbooks (dev / CI / prod)
 
 | Target | How to bring it up |
